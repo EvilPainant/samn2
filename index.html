@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Examen ETD104 - Dinámico</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --border-color: #30363d;
+            --text-color: #c9d1d9;
+            --accent-color: #238636;
+            --accent-hover: #2ea043;
+            --correct-color: #238636;
+            --wrong-color: #da3633;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 780px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .header {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-size: 1.4rem;
+            color: #58a6ff;
+            margin: 0 0 10px 0;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #8b949e;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #21262d;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #238636;
+            transition: width 0.3s ease;
+        }
+
+        .unit-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            border-radius: 12px;
+            background-color: #1f6feb22;
+            color: #58a6ff;
+            border: 1px solid #1f6feb44;
+            margin-bottom: 12px;
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: #21262d;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not([disabled]) {
+            background-color: #30363d;
+            border-color: #8b949e;
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            border-color: #3fb950 !important;
+            color: #ffffff;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color) !important;
+            border-color: #f85149 !important;
+            color: #ffffff;
+        }
+
+        .explanation-box {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #161b22;
+            border: 1px solid var(--border-color);
+            display: none;
+            line-height: 1.4;
+            font-size: 0.9rem;
+        }
+
+        .explanation-box.show {
+            display: block;
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            float: right;
+            display: none;
+        }
+
+        .next-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .results-container {
+            text-align: center;
+            display: none;
+        }
+
+        .score-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #3fb950;
+            margin: 20px 0;
+        }
+
+        .restart-btn {
+            background-color: #1f6feb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .restart-btn:hover {
+            background-color: #388bfd;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="header">
+        <h1 class="title">🎓 Simulador Examen Final ETD104 (Aleatorio)</h1>
+        <div class="stats-bar">
+            <span id="question-count">Pregunta 1 de 20</span>
+            <span id="score-count">Puntaje: 0</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <div id="quiz-body">
+        <span class="unit-badge" id="unit-badge">Cargando unidad...</span>
+        <div class="question-text" id="question-text">Cargando pregunta...</div>
+        <div class="options-container" id="options-container"></div>
+        
+        <div class="explanation-box" id="explanation-box"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta ➔</button>
+        <div style="clear: both;"></div>
+    </div>
+
+    <div class="results-container" id="results-container">
+        <h2>🎉 ¡Cuestionario Completado!</h2>
+        <p>Tu resultado final en este intento es:</p>
+        <div class="score-display" id="final-score">0 / 20</div>
+        <p id="feedback-message">Analizando desempeño...</p>
+        <button class="restart-btn" onclick="initQuiz()">Intentar de Nuevo (Nuevo Orden)</button>
+    </div>
+</div>
+
+<script>
+    // BANCO DE PREGUNTAS
+    const rawQuestions = [
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "En un sistema basado en reglas, si el motor de inferencia fija como meta comprobar una hipótesis final (ej. '¿Hubo contrato laboral?') y evalúa hacia atrás si se cumplen las premisas requeridas, ¿qué estrategia ejecuta?",
+            options: [
+                "Backward Chaining (Razonamiento hacia atrás)",
+                "Forward Chaining (Razonamiento hacia adelante)",
+                "Razonamiento por analogía mediante Scripts",
+                "Inferencia por Máxima Entropía"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Backward Chaining.</b> Cuando el proceso parte desde el objetivo o hipótesis deseada verificando qué reglas y hechos la respaldan, se aplica razonamiento hacia atrás."
+        },
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "¿Cuál de las siguientes tareas de visión por computador es considerada de NIVEL BAJO debido a su carácter primitivo?",
+            options: [
+                "Detección de contornos",
+                "Reconocimiento de objetos en imágenes completas",
+                "Identificación de geometría 3D y volumen",
+                "Reagrupamiento y segmentación semántica"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Detección de contornos.</b> Es una tarea primitiva de nivel bajo porque identifica formas y bordes básicos antes de hacer un reconocimiento semántico del objeto."
+        },
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "En una arquitectura de Inteligencia Artificial en dispositivos de borde (Edge AI) sin dependencia de servidores en la nube, ¿dónde se ejecuta la inferencia?",
+            options: [
+                "Exclusivamente en los nodos de borde",
+                "En los servidores centralizados de la nube",
+                "Tanto en la nube como en los nodos simultáneamente",
+                "El entrenamiento se hace en los nodos y la inferencia en la nube"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Exclusivamente en los nodos de borde.</b> Al no usar servidores, la inferencia corre directo en los dispositivos finales para eliminar latencia y proteger datos."
+        },
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "Al diseñar un agente de Aprendizaje por Refuerzo para un laberinto, ¿por qué es erróneo asignar a TODAS las casillas la misma recompensa (ej. +1)?",
+            options: [
+                "Porque el agente no podrá diferenciar la casilla objetivo de las demás y no aprenderá",
+                "Porque el modelo sobrecargará la memoria RAM del sistema",
+                "Porque el algoritmo exige únicamente recompensas negativas",
+                "Porque provocará un sesgo discriminatorio en los datos de entrada"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: No podrá diferenciar la casilla objetivo.</b> Al no haber un diferencial de recompensa entre la meta y el resto del entorno, no hay señal para guiar el aprendizaje."
+        },
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "En los grafos de conocimiento con taxonomías, ¿qué representan los componentes TBox y ABox?",
+            options: [
+                "El TBox describe las clases/categorías y sus relaciones; el ABox expresa las instancias o individuos de esas clases",
+                "El TBox almacena las imágenes de entrenamiento y el ABox las etiquetas de texto",
+                "El TBox representa la inferencia en la nube y el ABox la inferencia en dispositivos de borde",
+                "El TBox y el ABox son términos idénticos e intercambiables en ontologías"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: TBox para clases/categorías y ABox para instancias.</b> TBox (Terminological Box) define la estructura conceptual y ABox (Assertional Box) los hechos concretos."
+        },
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "Si medimos 'La temperatura en Quebec hoy es de -40°C', ¿a qué nivel del ciclo de información corresponde según la pirámide del conocimiento?",
+            options: [
+                "Dato (señal puntual desconectada tomada de un instrumento)",
+                "Información (calificación cualitativa con contexto)",
+                "Conocimiento (integración de reglas sobre el peligro del frío)",
+                "Sabiduría (decisión ejecutiva)"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Dato.</b> Es una medición factual o señal cruda emitida por un termómetro sin interpretación añadida."
+        },
+        {
+            unit: "Unidad 1: IA Contemporánea",
+            question: "¿Por qué OpenCV es sumamente eficiente y rápido en el procesamiento de datos visuales e imágenes?",
+            options: [
+                "Porque está optimizado e implementado originalmente en C/C++",
+                "Porque ejecuta todos los cálculos en servidores en la nube",
+                "Porque evita usar algoritmos matemáticos en la memoria",
+                "Porque está escrito exclusivamente en lenguajes de scripting como Ruby"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Optimizado en C/C++.</b> Aunque tenga librerías para Python o Java, su core en C/C++ le otorga rendimiento cercano al hardware."
+        },
+        {
+            unit: "Unidad 2: Fundamentos de IA Generativa",
+            question: "¿En qué consiste una instrucción u aviso multidisparo (Few-shot Prompting) al interactuar con un LLM?",
+            options: [
+                "En incluir múltiples ejemplos etiquetados dentro del prompt antes de solicitar el resultado",
+                "En redactar la instrucción en lenguaje natural sin aportar ningún ejemplo",
+                "En reentrenar los pesos de la red neuronal mediante GPUs",
+                "En forzar al modelo a responder utilizando un rol específico"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Incluir múltiples ejemplos etiquetados.</b> Few-shot orienta la estructura esperada dándole al modelo varios ejemplos prácticos de entrada y salida."
+        },
+        {
+            unit: "Unidad 2: Fundamentos de IA Generativa",
+            question: "¿Cuál es la función principal de la técnica de Cadena de Pensamiento (Chain-of-Thought)?",
+            options: [
+                "Inducir al modelo a explicar paso a paso su razonamiento antes de emitir la respuesta final",
+                "Reducir el consumo de tokens y energía del servidor",
+                "Limitar las respuestas del modelo a un conjunto estricto de opciones cerradas",
+                "Traducir las respuestas automáticamente a varios idiomas"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Explicar paso a paso su razonamiento.</b> Al descomponer la lógica en pasos intermedios, mejora la precisión en problemas matemáticos y analíticos."
+        },
+        {
+            unit: "Unidad 2: Fundamentos de IA Generativa",
+            question: "¿Qué distingue fundamentalmente a los Modelos Generativos de los Modelos Discriminativos en IA?",
+            options: [
+                "Los generativos crean nuevos contenidos/instancias; los discriminativos clasifican o distinguen entre datos existentes",
+                "Los generativos requieren conexión a internet y los discriminativos operan offline",
+                "Los discriminativos pueden generar nuevos textos, los generativos no",
+                "Los generativos solo procesan texto y los discriminativos imágenes"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Los generativos crean nuevos contenidos; los discriminativos clasifican.</b> La diferencia radica en si se modela la distribución global para sintesis o la frontera de decisión."
+        },
+        {
+            unit: "Unidad 2: Fundamentos de IA Generativa",
+            question: "Según el contenido revisado, ¿cuáles son los tres tipos principales de riesgos corporativos asociados a la IA Generativa?",
+            options: [
+                "Riesgos Regulatorios, Riesgos de Reputación y Riesgos de Ingresos",
+                "Riesgos Operativos, Riesgos Mecánicos y Riesgos Físicos",
+                "Riesgos de Hardware, Riesgos de Red y Riesgos de Software",
+                "Riesgos de Batería, Riesgos de Latencia y Riesgos de Ancho de Banda"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Regulatorios, Reputación e Ingresos.</b> Son los tres ejes de gobernanza analizados al evaluar la adopción de GenAI en las organizaciones."
+        },
+        {
+            unit: "Unidad 2: Fundamentos de IA Generativa",
+            question: "¿Qué implica aplicar el principio de 'Privacidad por Diseño' (Privacy by Design) en IA Generativa?",
+            options: [
+                "Incorporar salvaguardas y principios de privacidad desde el inicio en la arquitectura y flujos del modelo",
+                "Publicar los resultados únicamente en formato PDF cifrado",
+                "Limitar el uso del modelo a un solo usuario por empresa",
+                "Ocultar los datos de entrenamiento a los propios ingenieros del proyecto"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Incorporar salvaguardas desde el principio.</b> La privacidad se diseña desde la raíz de la infraestructura y no como un parche posterior."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "En el marco de IA Conversacional RASA, ¿cuál es la diferencia de roles entre Rasa NLU y Rasa Core?",
+            options: [
+                "Rasa NLU comprende intenciones y entidades; Rasa Core gestiona el flujo del diálogo y decide respuestas",
+                "Rasa NLU crea la interfaz gráfica; Rasa Core gestiona la base de datos SQL",
+                "Rasa NLU procesa comandos de voz; Rasa Core procesa textos escritos",
+                "Rasa NLU funciona solo en la nube; Rasa Core solo en servidores locales"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Rasa NLU interpreta mensajes; Rasa Core gestiona el diálogo.</b> NLU extrae la intención del texto y Core decide el siguiente paso basado en las 'historias'."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "¿Cómo deben agregarse los parámetros específicos de configuración (como la relación de aspecto) en Midjourney?",
+            options: [
+                "Al final de la instrucción utilizando guiones dobles (--)",
+                "Encabezando la frase con un símbolo de numeral (#)",
+                "Entre paréntesis al inicio de la pregunta",
+                "A través de un comando de voz independiente en Discord"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Al final con guiones dobles (--).</b> La sintaxis estándar de Midjourney exige poner los modificadores al cierre (ej. --ar 16:9)."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "¿Qué modelo especializado de Midjourney destaca por su enfoque en estilos de anime y arte ilustrativo de personajes?",
+            options: [
+                "El modelo Niji",
+                "El modelo DALL-E",
+                "El modelo Upscaler 2.0",
+                "El modelo PaLM 2"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: El modelo Niji.</b> Es la variante de Midjourney ajustada específicamente para estéticas anime, dinámicas e ilustraciones."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "¿De qué forma un desarrollador orienta con mayor eficacia a GitHub Copilot para generar un bloque de código preciso?",
+            options: [
+                "Escribiendo comentarios claros y descriptivos en lenguaje natural justo antes de la función",
+                "Reiniciando el computador para limpiar la memoria caché de la extensión",
+                "Desactivando el control de versiones en Git",
+                "Utilizando únicamente librerías de código abierto sin licencias"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Escribiendo comentarios claros y descriptivos.</b> Copilot toma los comentarios previos como la especificación del prompt para autocompletar el código."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "¿Cuál es una característica distintiva de la herramienta Tome en la creación de presentaciones?",
+            options: [
+                "Permite la incorporación de contenidos web interactivos en directo dentro de las diapositivas",
+                "Exporta las presentaciones únicamente como imágenes estáticas en escala de grises",
+                "Funciona exclusivamente sin conexión a Internet",
+                "Genera únicamente tablas de bases de datos MySQL"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Incorporación de contenidos web interactivos en vivo.</b> Tome resalta por integrar elementos interactivos navegables directo en la presentación."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "En un proyecto de visión por computador con OpenCV, ¿qué función se utiliza en Python para leer una imagen desde el disco?",
+            options: [
+                "cv2.imread()",
+                "cv2.loadImage()",
+                "cv2.openImage()",
+                "cv2.read_file()"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: cv2.imread().</b> Es la función nativa de OpenCV para cargar imágenes en memoria como matrices NumPy."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "Para la aplicación del proyecto práctico de identificación de individuos y videovigilancia, ¿qué stack técnico se utilizó?",
+            options: [
+                "Streamlit para la web, OpenCV y face_recognition para visión, y CSV para auditoría",
+                "WordPress, HTML5, CSS3 y PHP",
+                "Midjourney, Discord, ChatGPT y MySQL",
+                "KNIME, Scikit-Learn y TensorFlow Lite únicamente"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Streamlit + OpenCV + face_recognition + CSV.</b> Es el stack de integración Python diseñado para construir la interfaz y procesar rostros."
+        },
+        {
+            unit: "Unidad 3: Herramientas y Aplicaciones",
+            question: "¿Qué plataforma actúa como el repositorio central líder en modelos de código abierto y herramientas de NLP para la comunidad?",
+            options: [
+                "Hugging Face",
+                "Writesonic",
+                "Copy.ai",
+                "NLG Cloud"
+            ],
+            correct: 0,
+            explanation: "<b>Respuesta Correcta: Hugging Face.</b> Es la comunidad y plataforma global para alojar modelos de aprendizaje automático, datasets y transformadores."
+        }
+    ];
+
+    // ALGORITMO FISHER-YATES PARA MEZCLAR ARRAYS
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    let activeQuestions = [];
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = false;
+
+    function initQuiz() {
+        // 1. Clonar profundamente las preguntas
+        activeQuestions = JSON.parse(JSON.stringify(rawQuestions));
+        
+        // 2. Mezclar el orden de las preguntas
+        shuffleArray(activeQuestions);
+
+        // 3. Mezclar las alternativas de cada pregunta manteniendo el rastro de la respuesta correcta
+        activeQuestions.forEach(q => {
+            let optionsWithFlag = q.options.map((opt, idx) => ({
+                text: opt,
+                isCorrect: idx === q.correct
+            }));
+            
+            shuffleArray(optionsWithFlag);
+            
+            q.options = optionsWithFlag.map(o => o.text);
+            q.correct = optionsWithFlag.findIndex(o => o.isCorrect);
+        });
+
+        // 4. Reiniciar variables
+        currentQuestion = 0;
+        score = 0;
+        document.getElementById("quiz-body").style.display = "block";
+        document.getElementById("results-container").style.display = "none";
+        
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        answered = false;
+        const q = activeQuestions[currentQuestion];
+
+        document.getElementById("unit-badge").innerText = q.unit;
+        document.getElementById("question-text").innerText = q.question;
+        document.getElementById("question-count").innerText = `Pregunta ${currentQuestion + 1} de ${activeQuestions.length}`;
+        document.getElementById("score-count").innerText = `Puntaje: ${score}`;
+        
+        const progressPct = ((currentQuestion + 1) / activeQuestions.length) * 100;
+        document.getElementById("progress-bar").style.width = `${progressPct}%`;
+
+        const optionsContainer = document.getElementById("options-container");
+        optionsContainer.innerHTML = "";
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = `${String.fromCharCode(65 + index)}) ${opt}`;
+            btn.onclick = () => selectOption(index);
+            optionsContainer.appendChild(btn);
+        });
+
+        const expBox = document.getElementById("explanation-box");
+        expBox.className = "explanation-box";
+        expBox.innerHTML = "";
+        document.getElementById("next-btn").style.display = "none";
+    }
+
+    function selectOption(selectedIndex) {
+        if (answered) return;
+        answered = true;
+
+        const q = activeQuestions[currentQuestion];
+        const buttons = document.querySelectorAll(".option-btn");
+
+        buttons.forEach((btn, index) => {
+            btn.disabled = true;
+            if (index === q.correct) {
+                btn.classList.add("correct");
+            }
+            if (index === selectedIndex && selectedIndex !== q.correct) {
+                btn.classList.add("wrong");
+            }
+        });
+
+        if (selectedIndex === q.correct) {
+            score++;
+            document.getElementById("score-count").innerText = `Puntaje: ${score}`;
+        }
+
+        const expBox = document.getElementById("explanation-box");
+        expBox.innerHTML = q.explanation;
+        expBox.classList.add("show");
+
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < activeQuestions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById("quiz-body").style.display = "none";
+        document.getElementById("results-container").style.display = "block";
+        document.getElementById("final-score").innerText = `${score} / ${activeQuestions.length}`;
+
+        let msg = "";
+        const pct = (score / activeQuestions.length) * 100;
+        if (pct >= 90) {
+            msg = "🏆 ¡Rendimiento Sobresaliente! Dominas con precisión los conceptos, la ética y las herramientas prácticas. Estás más que preparado para el examen.";
+        } else if (pct >= 70) {
+            msg = "👍 ¡Buen Trabajo! Tienes muy claras las bases principales. Lee bien las retroalimentaciones de las que fallaste y estarás listo.";
+        } else {
+            msg = "📚 Te sugiero dar un repaso adicional a los temas de RASA, Visión por Computador e IA Simbólica.";
+        }
+        document.getElementById("feedback-message").innerText = msg;
+    }
+
+    // Iniciar el quiz al cargar la página
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>
